@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab Hotline — STM32 C Code Snippet</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="container" style="max-width: 820px;">
+    <header class="hero">
+      <div class="hero-top">
+        <span class="badge badge-live">Lab Hotline · Delivered C Code</span>
+        <a href="/" class="badge" style="text-decoration:none;">&larr; Back to Lab Hotline</a>
+      </div>
+      <h1 id="snip-title">Loading STM32 Snippet...</h1>
+      <p id="snip-summary" class="lead"></p>
+    </header>
+
+    <section class="panel">
+      <div class="panel-header">
+        <h2>Verified Register Settings</h2>
+        <button id="copy-btn" class="btn btn-primary btn-small">Copy C Code</button>
+      </div>
+      <div id="snip-regs" class="register-grid"></div>
+      <pre class="code-block"><code id="snip-code"></code></pre>
+      <ul id="snip-notes" class="notes-list"></ul>
+    </section>
+  </div>
+
+  <script>
+    (async () => {
+      const id = location.pathname.split('/').pop();
+      const titleEl = document.getElementById('snip-title');
+      const summaryEl = document.getElementById('snip-summary');
+      const regsEl = document.getElementById('snip-regs');
+      const codeEl = document.getElementById('snip-code');
+      const notesEl = document.getElementById('snip-notes');
+      const copyBtn = document.getElementById('copy-btn');
+
+      try {
+        const res = await fetch('/api/snippets/' + encodeURIComponent(id));
+        const data = await res.json();
+        if (!res.ok || !data.snippet) {
+          titleEl.textContent = 'Snippet not found';
+          summaryEl.textContent = 'This code link may have expired or does not exist.';
+          return;
+        }
+        const s = data.snippet;
+        titleEl.textContent = s.title;
+        summaryEl.textContent = s.summary;
+        codeEl.textContent = s.code;
+
+        for (const [k, v] of Object.entries(s.registers || {})) {
+          const item = document.createElement('div');
+          item.className = 'reg-item';
+          item.innerHTML = '<span class="reg-key"></span><span class="reg-val"></span>';
+          item.querySelector('.reg-key').textContent = k;
+          item.querySelector('.reg-val').textContent = v;
+          regsEl.appendChild(item);
+        }
+
+        for (const n of s.notes || []) {
+          const li = document.createElement('li');
+          li.textContent = n;
+          notesEl.appendChild(li);
+        }
+
+        copyBtn.addEventListener('click', async () => {
+          await navigator.clipboard.writeText(s.code);
+          copyBtn.textContent = 'Copied!';
+          setTimeout(() => (copyBtn.textContent = 'Copy C Code'), 1500);
+        });
+      } catch (err) {
+        titleEl.textContent = 'Error loading snippet';
+        summaryEl.textContent = err.message;
+      }
+    })();
+  </script>
+</body>
+</html>

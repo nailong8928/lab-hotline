@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lab Hotline | STM32 Voice AI Assistant</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="container">
+    <header class="hero">
+      <div class="hero-top">
+        <span class="badge badge-live">Twilio ConversationRelay</span>
+        <span class="badge">Bilingual EN / 中文</span>
+        <span class="badge">Tool-First · Zero Hallucination</span>
+      </div>
+      <h1>Lab Hotline <span class="subtitle-zh">实验热线</span></h1>
+      <p class="lead">
+        Hands-free voice AI lab partner for STM32 students. Dial in while holding oscilloscope probes, ask for Timer, PWM, UART, or ADC register settings, hear exact calculated values immediately, and receive ready-to-paste HAL C code via SMS or short link.
+      </p>
+
+      <div class="hotline-bar">
+        <div class="hotline-number-box">
+          <span class="label">HOTLINE PHONE NUMBER</span>
+          <div id="phone-number-display" class="phone-number">Loading...</div>
+          <span id="stack-status" class="muted">Checking server status...</span>
+        </div>
+        <div class="hotline-actions">
+          <button id="scroll-sim-btn" class="btn btn-primary">Simulate Call in Browser / 模拟通话</button>
+          <a href="#logs-section" class="btn btn-ghost">View Call Logs / 通话记录</a>
+        </div>
+      </div>
+    </header>
+
+    <section class="tools-strip" aria-label="Built-in STM32 Calculators">
+      <div class="tool-card">
+        <h3>TIM Timer</h3>
+        <p>Exact 16/32-bit <code>PSC</code> &amp; <code>ARR</code> with error % &amp; HAL init code.</p>
+      </div>
+      <div class="tool-card">
+        <h3>PWM Generator</h3>
+        <p>High-resolution <code>PSC</code>, <code>ARR</code>, <code>CCR</code> for motors &amp; servos.</p>
+      </div>
+      <div class="tool-card">
+        <h3>UART Baud Rate</h3>
+        <p><code>USARTDIV</code>, <code>BRR</code> hex, error %, APB1/APB2 &amp; HSI diagnostics.</p>
+      </div>
+      <div class="tool-card">
+        <h3>SAR ADC</h3>
+        <p>Conversion time (µs), max kSPS, LSB step, and voltage &harr; code.</p>
+      </div>
+    </section>
+
+    <main class="main-grid">
+      <!-- Interactive Call Simulator -->
+      <section id="simulator-section" class="panel simulator-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Live Call Simulator <span class="zh-muted">模拟通话</span></h2>
+            <p class="panel-desc">Runs the exact same agent, STM32 calculator tools, and snippet generator as a real Twilio phone call.</p>
+          </div>
+          <div class="call-controls">
+            <span id="call-timer" class="timer-pill">00:00</span>
+            <button id="toggle-call-btn" class="btn btn-primary">Start Call</button>
+          </div>
+        </div>
+
+        <div class="sim-toolbar">
+          <label class="toggle-label">
+            <input type="checkbox" id="tts-toggle" checked />
+            <span>Voice Output (TTS)</span>
+          </label>
+          <label class="toggle-label">
+            <span>Mic Lang:</span>
+            <select id="speech-lang">
+              <option value="zh-CN">中文 (zh-CN)</option>
+              <option value="en-US">English (en-US)</option>
+            </select>
+          </label>
+          <button id="stop-tts-btn" class="btn btn-small btn-ghost" title="Simulate barge-in interruption">Interrupt / 打断</button>
+        </div>
+
+        <div class="presets">
+          <span class="presets-label">Quick test questions:</span>
+          <button class="chip" data-q="72兆主频，定时1秒，PSC和ARR怎么设？">72MHz 定时1秒 (ZH)</button>
+          <button class="chip" data-q="72 MHz clock, 1 second timer, what PSC and ARR should I use?">72MHz 1s Timer (EN)</button>
+          <button class="chip" data-q="串口115200波特率在8兆HSI时钟下误差大怎么办？">UART 115200 @ 8MHz</button>
+          <button class="chip" data-q="72MHz timer, 20 kHz PWM with 25% duty cycle">PWM 20kHz 25%</button>
+          <button class="chip" data-q="ADC clock 12MHz, 55.5 cycles, 1.65V input voltage">ADC 12MHz 1.65V</button>
+        </div>
+
+        <div id="transcript" class="transcript" aria-live="polite">
+          <div class="msg msg-system">
+            Click <strong>Start Call</strong> or tap any quick test button below to test the STM32 Voice Agent.
+          </div>
+        </div>
+
+        <form id="sim-form" class="sim-input-row">
+          <button type="button" id="mic-btn" class="btn btn-mic" title="Speak via Web Speech API">Mic</button>
+          <input
+            type="text"
+            id="sim-input"
+            placeholder="Ask an STM32 question in English or Chinese... (e.g. 72MHz 定时1秒 PSC ARR)"
+            autocomplete="off"
+          />
+          <button type="submit" id="send-btn" class="btn btn-primary">Send</button>
+        </form>
+      </section>
+
+      <!-- Latest Generated C Code Snippet -->
+      <section class="panel snippet-panel">
+        <div class="panel-header">
+          <div>
+            <h2>Delivered C Code <span class="zh-muted">代码下发预览</span></h2>
+            <p class="panel-desc">On a real call, this link is sent automatically via Twilio SMS while voice reads only key registers.</p>
+          </div>
+          <div class="snippet-actions">
+            <a id="snippet-open-link" class="btn btn-small btn-ghost hidden" target="_blank" rel="noopener">Open /s/:id</a>
+            <button id="copy-code-btn" class="btn btn-small btn-ghost hidden">Copy C</button>
+          </div>
+        </div>
+        <div id="snippet-empty" class="empty-state">
+          Ask any Timer, PWM, UART, or ADC question to generate verified STM32 HAL C code and a shareable short link.
+        </div>
+        <div id="snippet-content" class="hidden">
+          <div id="snippet-meta" class="register-grid"></div>
+          <pre class="code-block"><code id="snippet-code"></code></pre>
+          <ul id="snippet-notes" class="notes-list"></ul>
+        </div>
+      </section>
+    </main>
+
+    <!-- Call Logs Dashboard -->
+    <section id="logs-section" class="panel logs-panel">
+      <div class="panel-header">
+        <div>
+          <h2>Call Logs Dashboard <span class="zh-muted">对话记录</span></h2>
+          <p class="panel-desc">Privacy-first: zero audio recordings stored; all caller phone numbers are masked before persistence.</p>
+        </div>
+        <button id="refresh-logs-btn" class="btn btn-small btn-ghost">Refresh</button>
+      </div>
+      <div class="table-wrap">
+        <table class="logs-table">
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Channel</th>
+              <th>Caller (Masked)</th>
+              <th>Questions &amp; Results</th>
+              <th>Code Link</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody id="logs-tbody">
+            <tr><td colspan="6" class="muted center">Loading call logs...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <span>Lab Hotline · Open Source (MIT License) · Built for Twilio Voice AI Hackathon</span>
+    </footer>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
