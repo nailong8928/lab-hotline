@@ -1,0 +1,15 @@
+# Environment secrets (NEVER commit .env)
+.env
+.env.local
+.env.*.local
+
+# Runtime data & logs
+data/
+*.log
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+node_modules/
